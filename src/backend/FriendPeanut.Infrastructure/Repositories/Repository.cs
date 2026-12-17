@@ -1,4 +1,5 @@
-﻿using System;
+﻿using FriendPeanut.Infrastructure;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -12,10 +13,10 @@ namespace FriendPeanut.Infrastructure.Repositories;
 
 public class Repository<T> : IRepository<T> where T : AggregateRoot
 {
-    protected readonly ApplicationDbContext _dbContext;
+    protected readonly FriendPeanutDbContext _dbContext;
     protected readonly DbSet<T> _dbSet;
 
-    public Repository(ApplicationDbContext dbContext)
+    public Repository(FriendPeanutDbContext dbContext)
     {
         _dbContext = dbContext;
         _dbSet = dbContext.Set<T>();
@@ -52,3 +53,4 @@ public class Repository<T> : IRepository<T> where T : AggregateRoot
         }
     }
 }
+

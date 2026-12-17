@@ -1,10 +1,7 @@
-﻿using FriendPeanut.Application.Common.Transactions;
-using System;
-using System.Linq;
-using System.Reflection;
+﻿using System;
 using FriendPeanut.Application.Common;
+using FriendPeanut.Application.Common.Transactions;
 using FriendPeanut.Domain.Abstractions;
-using FriendPeanut.Infrastructure.Persistence;
 using FriendPeanut.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -16,16 +13,22 @@ public static class InfrastructureServiceRegistration
 {
     public static IServiceCollection AddInfrastructureServices(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddDbContext<ApplicationDbContext>(options =>
-            options.UseNpgsql(configuration.GetConnectionString("DefaultConnection")));
+        services.AddDbContext<FriendPeanutDbContext>(options =>
+            options.UseNpgsql(configuration.GetConnectionString("DefaultConnection"), 
+                b => b.MigrationsAssembly("FriendPeanut.Infrastructure")));
 
+        services.AddScoped<IApplicationDbContext>(provider => provider.GetRequiredService<FriendPeanutDbContext>());
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
-        services.AddScoped<IRepository<Domain.Inventory.Document>, DocumentRepository>();
         
-        services.AddScoped<IApplicationDbContext>(provider => 
-            provider.GetRequiredService<ApplicationDbContext>());
+        services.AddScoped<IItemRepository, ItemRepository>();
+        services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IStockBalanceRepository, StockBalanceRepository>();
+        services.AddScoped<IReportRepository, ReportRepository>();
+                services.AddTransient<FriendPeanut.Infrastructure.Seed.DatabaseSeeder>();
 
         return services;
     }
 }
+
+

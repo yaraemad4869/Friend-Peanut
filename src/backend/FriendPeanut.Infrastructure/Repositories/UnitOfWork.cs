@@ -1,4 +1,5 @@
-﻿using System.Threading;
+﻿using FriendPeanut.Infrastructure;
+using System.Threading;
 using System.Threading.Tasks;
 using FriendPeanut.Application.Common.Transactions;
 using FriendPeanut.Infrastructure.Persistence;
@@ -8,9 +9,9 @@ namespace FriendPeanut.Infrastructure.Repositories;
 
 public class UnitOfWork : IUnitOfWork
 {
-    private readonly ApplicationDbContext _dbContext;
+    private readonly FriendPeanutDbContext _dbContext;
 
-    public UnitOfWork(ApplicationDbContext dbContext)
+    public UnitOfWork(FriendPeanutDbContext dbContext)
     {
         _dbContext = dbContext;
     }

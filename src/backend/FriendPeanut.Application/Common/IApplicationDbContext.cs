@@ -1,35 +1,32 @@
 ﻿using System;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
 using FriendPeanut.Domain.MasterData;
 using FriendPeanut.Domain.Inventory;
 using FriendPeanut.Domain.Production;
 using FriendPeanut.Domain.Agriculture;
 using FriendPeanut.Domain.PurchasesAndSales;
+using FriendPeanut.Domain.Finance;
 
 namespace FriendPeanut.Application.Common;
 
 public interface IApplicationDbContext
 {
-    // Master Data
-    IQueryable<Item> Items { get; }
-    IQueryable<Warehouse> Warehouses { get; }
-    IQueryable<Lot> Lots { get; }
-    IQueryable<CostCenter> CostCenters { get; }
-    
-    // Inventory
-    IQueryable<StockCount> StockCounts { get; }
-    IQueryable<StockDocument> StockDocuments { get; }
-    
-    // Production
-    IQueryable<ProductionOrder> ProductionOrders { get; }
-    
-    // Agriculture & Finance
-    IQueryable<AgriculturalSeason> AgriculturalSeasons { get; }
-    IQueryable<AgriculturalCost> AgriculturalCosts { get; }
-    IQueryable<PurchaseDocument> PurchaseDocuments { get; }
-    IQueryable<SalesDocument> SalesDocuments { get; }
+    DbSet<Item> Items { get; }
+    DbSet<Warehouse> Warehouses { get; }
+    DbSet<Lot> Lots { get; }
+    DbSet<CostCenter> CostCenters { get; }
+    DbSet<StockCount> StockCounts { get; }
+    DbSet<StockDocument> StockDocuments { get; }
+    DbSet<ProductionOrder> ProductionOrders { get; }
+    DbSet<AgriculturalSeason> AgriculturalSeasons { get; }
+    DbSet<AgriculturalCost> AgriculturalCosts { get; }
+    DbSet<PurchaseDocument> PurchaseDocuments { get; }
+    DbSet<SalesDocument> SalesDocuments { get; }
+    DbSet<CashBankAccount> CashBankAccounts { get; }
+    DbSet<Expense> Expenses { get; }
+    DbSet<JournalEntry> JournalEntries { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken);
 }
