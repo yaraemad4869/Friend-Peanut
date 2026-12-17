@@ -1,38 +1,83 @@
-﻿using FriendPeanut.Domain.Common;
+﻿using System;
+using FriendPeanut.Domain.Common;
 
 namespace FriendPeanut.Domain.MasterData;
 
+public enum ItemStatus { Active, Inactive, Deactivated }
+
 public class Item : AggregateRoot
 {
-    public string Code { get; private set; } = null!;
-    public string NameAr { get; private set; } = null!;
-    public string NormalizedName { get; private set; } = null!;
-    public Guid CategoryId { get; private set; }
-    public Guid? BaseUnitId { get; private set; }
-    public bool LotTrackingEnabled { get; private set; }
-    public bool IsActive { get; private set; }
+    public string Name { get; set; } = string.Empty;
+    public string NameAr { get; set; } = string.Empty;
+    public string Code { get; set; } = string.Empty;
+    public Guid? CategoryId { get; set; }
+    public Guid? BaseUnitId { get; set; }
+    public bool IsApproved { get; set; }
+    public bool IsActive { get; set; } = true;
+    public ItemStatus Status { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? DeactivatedAt { get; set; }
+    public string? DeactivatedBy { get; set; }
+    public string? DeactivationReason { get; set; }
 
-    private readonly List<string> _aliases = new();
-    public IReadOnlyCollection<string> Aliases => _aliases.AsReadOnly();
+    public Item() { }
 
-    private Item() { }
-
-    public Item(Guid id, string code, string nameAr, Guid categoryId) : base(id)
+    public Item(Guid id, string name, string code)
     {
-        Code = Guard.AgainstNullOrWhiteSpace(code, nameof(code));
-        NameAr = Guard.AgainstNullOrWhiteSpace(nameAr, nameof(nameAr));
-        NormalizedName = nameAr.Trim().ToLowerInvariant();
-        CategoryId = categoryId;
-        LotTrackingEnabled = true;
+        Id = id;
+        Name = name;
+        NameAr = name;
+        Code = code;
+        IsApproved = false;
         IsActive = true;
+        Status = ItemStatus.Active;
+        CreatedAt = DateTime.UtcNow;
     }
 
-    public void UpdateName(string newNameAr)
+    public Item(Guid id, string name, string code, Guid? categoryId)
     {
-        NameAr = Guard.AgainstNullOrWhiteSpace(newNameAr, nameof(newNameAr));
-        NormalizedName = newNameAr.Trim().ToLowerInvariant();
+        Id = id;
+        Name = name;
+        NameAr = name;
+        Code = code;
+        CategoryId = categoryId;
+        IsApproved = false;
+        IsActive = true;
+        Status = ItemStatus.Active;
+        CreatedAt = DateTime.UtcNow;
     }
 
-    public void Deactivate() => IsActive = false;
-    public void Activate() => IsActive = true;
+    /// <summary>Deactivates the item (soft delete).</summary>
+    public void Deactivate()
+    {
+        IsActive = false;
+        Status = ItemStatus.Deactivated;
+        DeactivatedAt = DateTime.UtcNow;
+    }
+
+    /// <summary>Deactivates the item with reason and user info.</summary>
+    public void Deactivate(string reason, string userId)
+    {
+        IsActive = false;
+        Status = ItemStatus.Deactivated;
+        DeactivatedAt = DateTime.UtcNow;
+        DeactivatedBy = userId;
+        DeactivationReason = reason;
+    }
+
+    /// <summary>Deactivates the item with reason, user, and timestamp.</summary>
+    public void Deactivate(string reason, string userId, DateTime deactivatedAt)
+    {
+        IsActive = false;
+        Status = ItemStatus.Deactivated;
+        DeactivatedAt = deactivatedAt;
+        DeactivatedBy = userId;
+        DeactivationReason = reason;
+    }
+
+    public void Activate()
+    {
+        IsActive = true;
+        Status = ItemStatus.Active;
+    }
 }

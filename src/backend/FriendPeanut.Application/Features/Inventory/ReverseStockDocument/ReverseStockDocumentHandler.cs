@@ -1,58 +1,49 @@
-﻿using System;
+﻿using FriendPeanut.Domain.Abstractions;
+using FriendPeanut.Application.Common.Transactions;
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using FriendPeanut.Application.Common;
-using FriendPeanut.Application.Common.Abstractions;
-using FriendPeanut.Domain.Abstractions;
-using FriendPeanut.Domain.Common.Exceptions;
 using FriendPeanut.Domain.Inventory;
 
 namespace FriendPeanut.Application.Features.Inventory.ReverseStockDocument;
 
-public class ReverseStockDocumentHandler
+public record ReverseStockDocumentCommand(Guid OriginalDocumentId, string ReversedBy, string Reason);
+
+public class ReverseStockDocumentHandler : ICommandHandler<ReverseStockDocumentCommand, Result<bool>>
 {
-    private readonly IDocumentRepository _documentRepository;
+    private readonly IRepository<StockDocument> _repo;
     private readonly IUnitOfWork _unitOfWork;
 
-    public ReverseStockDocumentHandler(IDocumentRepository documentRepository, IUnitOfWork unitOfWork)
+    public ReverseStockDocumentHandler(IRepository<StockDocument> repo, IUnitOfWork unitOfWork)
     {
-        _documentRepository = documentRepository;
+        _repo = repo;
         _unitOfWork = unitOfWork;
     }
 
-    public async Task<Result<Guid>> HandleAsync(ReverseStockDocumentCommand command, CancellationToken ct)
+    public async Task<Result<bool>> HandleAsync(ReverseStockDocumentCommand command, CancellationToken cancellationToken)
     {
-        await _unitOfWork.BeginTransactionAsync(ct);
-        try
-        {
-            var originalDoc = await _documentRepository.GetByIdAsync(command.OriginalDocumentId, ct);
-            if (originalDoc == null || originalDoc.Status != DocumentStatus.Posted)
-                return Result<Guid>.Failure("Only POSTED documents can be reversed.");
+        var document = await _repo.GetByIdAsync(command.OriginalDocumentId, cancellationToken);
+        if (document == null) return Result<bool>.Failure("Document not found.");
 
-            // Business Rule: Create a new reversal document, do not mutate the original
-            var reversalId = Guid.NewGuid();
-            var reversalDoc = new StockDocument(
-                reversalId, 
-                $"REV-{DateTime.UtcNow:yyyyMMdd}-{Guid.NewGuid().ToString()[..8]}", 
-                DateOnly.FromDateTime(DateTime.UtcNow), 
-                command.ReversedBy, 
-                "REVERSAL", 
-                ((StockDocument)originalDoc).WarehouseId // Simplified cast for example
-            );
+        if (document.Status != DocumentStatus.Posted)
+            return Result<bool>.Failure("Only posted documents can be reversed.");
 
-            // Note: In a full implementation, we would copy lines with inverted Direction
-            // and link them via document_reversals table in Infrastructure.
-            
-            await _documentRepository.AddAsync(reversalDoc, ct);
-            await _unitOfWork.SaveChangesAsync(ct);
-            await _unitOfWork.CommitTransactionAsync(ct);
+        var reversalDoc = new StockDocument(
+            Guid.NewGuid(),
+            document.DocumentType == StockDocumentType.Issue ? StockDocumentType.Receipt : StockDocumentType.Issue,
+            document.ReferenceId,
+            $"Reversal of {document.DocumentNo} by {command.ReversedBy}. Reason: {command.Reason}",
+            document.WarehouseId,
+            DateOnly.FromDateTime(DateTime.UtcNow)
+        );
 
-            return Result<Guid>.Success(reversalId);
-        }
-        catch (DomainException ex)
-        {
-            await _unitOfWork.RollbackTransactionAsync(ct);
-            return Result<Guid>.Failure(ex.Message);
-        }
+        await _repo.AddAsync(reversalDoc, cancellationToken);
+        
+        document.Status = DocumentStatus.Cancelled;
+        await _repo.UpdateAsync(document, cancellationToken);
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        return Result<bool>.Success(true);
     }
 }

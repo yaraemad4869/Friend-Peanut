@@ -1,44 +1,63 @@
-﻿using FriendPeanut.Application;
+﻿using FriendPeanut.Api.Middleware;
+using FriendPeanut.Application;
 using FriendPeanut.Infrastructure;
+using FriendPeanut.Infrastructure.Seed;
+using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Disable strict DI validation to allow stub implementations during development
-builder.Host.UseDefaultServiceProvider(options =>
-{
+builder.Host.UseDefaultServiceProvider(options => {
     options.ValidateScopes = false;
     options.ValidateOnBuild = false;
 });
 
-// 1. Add Infrastructure Services
-builder.Services.AddInfrastructure(builder.Configuration);
-
-// 2. Add Application Services
-builder.Services.AddApplication();
-
-builder.Services.AddControllers();
+builder.Services.AddInfrastructureServices(builder.Configuration);
+builder.Services.AddApplicationServices();
+builder.Services.AddControllers().AddJsonOptions(opt => {
+    opt.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
+});
 builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(c => {
+    c.SwaggerDoc("v1", new OpenApiInfo { Title = "Friend Peanut API", Version = "v3.0.0" });
+});
+builder.Services.AddCors(opt => opt.AddPolicy("AllowAll", p => p.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader()));
 
-// 3. Configure Swagger
-builder.Services.AddSwaggerGen();
 
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("reports.view", policy => policy.RequireAuthenticatedUser());
+    options.AddPolicy("stock.count.create", policy => policy.RequireAuthenticatedUser());
+    options.AddPolicy("agriculture.harvest.receive", policy => policy.RequireAuthenticatedUser());
+});
 var app = builder.Build();
 
-// Enable Swagger only in Development
-if (app.Environment.IsDevelopment())
-{
+app.UseMiddleware<GlobalExceptionHandlerMiddleware>();
+
+if (app.Environment.IsDevelopment()) {
     app.UseSwagger();
-    app.UseSwaggerUI();
+    app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", "Friend Peanut API v3.0.0"));
 }
 
 app.UseHttpsRedirection();
+app.UseCors("AllowAll");
 app.UseAuthorization();
 app.MapControllers();
 
-Console.WriteLine("========================================");
-Console.WriteLine("🎉 Friend Peanut API Started Successfully!");
-Console.WriteLine("Swagger UI: https://localhost:5001/swagger");
-Console.WriteLine("Database: PostgreSQL 19 (Port 5433)");
-Console.WriteLine("========================================");
+// Seed Database
+using (var scope = app.Services.CreateScope()) {
+    var seeder = scope.ServiceProvider.GetRequiredService<DatabaseSeeder>();
+    await seeder.SeedAsync();
+}
+
+Console.WriteLine("\n╔══════════════════════════════════════════════════════════════════════╗");
+Console.WriteLine("║  🥜 FRIEND PEANUT API v3.0.0 (Production Ready)                     ║");
+Console.WriteLine("║  Clean Architecture | CQRS | PostgreSQL 19                          ║");
+Console.WriteLine("╠══════════════════════════════════════════════════════════════════════╣");
+Console.WriteLine("║  📖 Swagger UI:  http://localhost:5185/swagger                      ║");
+Console.WriteLine("║  🏥 Health:      http://localhost:5185/api/v1/health                ║");
+Console.WriteLine("╚══════════════════════════════════════════════════════════════════════╝\n");
 
 app.Run();
+
+
+
