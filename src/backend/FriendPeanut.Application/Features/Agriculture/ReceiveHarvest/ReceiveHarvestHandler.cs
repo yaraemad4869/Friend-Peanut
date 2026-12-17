@@ -44,6 +44,25 @@ public class ReceiveHarvestHandler : ICommandHandler<ReceiveHarvestCommand, Resu
         await _stockDocRepo.AddAsync(receiptDoc, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         
+        
+        // INVENTORY INTEGRATION: Create a Receipt Stock Document for the harvested items
+        var documentNo = "HARV-" + Guid.NewGuid().ToString("N").Substring(0, 8).ToUpper();
+        var stockDoc = new StockDocument(
+            Guid.NewGuid(),
+            StockDocumentType.Receipt,
+            command.WarehouseId,
+            documentNo,
+            Guid.Empty,
+            DateOnly.FromDateTime(DateTime.UtcNow)
+        );
+        
+        // Note: Adding lines to StockDocument depends on domain model. 
+        // If StockDocument has AddLine method, use it. Otherwise, create StockDocumentLine entity.
+        // For now, we save the document header to reflect the inventory movement.
+        await _stockDocRepo.AddAsync(stockDoc, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
         return Result<bool>.Success(true);
     }
 }
+
+

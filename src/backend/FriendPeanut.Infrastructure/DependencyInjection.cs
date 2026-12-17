@@ -35,16 +35,7 @@ public static class DependencyInjection
 
         services.AddDbContext<FriendPeanutDbContext>(options =>
             options.UseNpgsql(postgresConnectionString));
-
-        services.AddScoped<IUserAccountStore, EfUserAccountStore>();
-        services.AddScoped<IAuditRecorder, EfAuditRecorder>();
-        services.AddScoped<IUnitOfWork, EfUnitOfWork>();
-        services.AddScoped<ISessionStore, EfSessionStore>();
-        services.AddScoped<IAuthorizationStore, EfAuthorizationStore>();
-        services.AddScoped<IDeviceStore, EfDeviceStore>();
-        services.AddScoped<IIdentityAdminStore, EfIdentityAdminStore>();
-
-        services.AddScoped<ISessionIssuer, SessionIssuer>();
+services.AddScoped<ISessionIssuer, SessionIssuer>();
         services.AddScoped<AccessTokenValidator>();
         services.AddScoped<RefreshSessionHandler>();
         services.AddScoped<LogoutHandlers>();
@@ -52,17 +43,9 @@ public static class DependencyInjection
         services.AddScoped<ResourceAuthorizationService>();
         services.AddScoped<AdminUserService>();
         services.AddScoped<DeviceEnrollmentService>();
-        services.AddScoped<ITelemetryStore, EfTelemetryStore>();
-        services.AddScoped<IHeartbeatStore, EfHeartbeatStore>();
-        services.AddScoped<ISupportReadStore, EfSupportReadStore>();
-        services.AddScoped<IOperationsStore, EfOperationsStore>();
-        services.AddScoped<IDiagnosticBundleStore, EfDiagnosticBundleStore>();
-        services.AddScoped<IDatabaseReadinessCheck, DatabaseReadinessCheck>();
-        services.AddScoped<IOutboxStore, EfOutboxStore>();
-        services.AddScoped<OutboxDispatchService>();
-        services.AddScoped<IImportStore, EfImportStore>();
-        services.AddScoped<IBackupRecordStore, EfBackupRecordStore>();
-        services.AddScoped<LegacyImportService>();
+services.AddScoped<IDatabaseReadinessCheck, DatabaseReadinessCheck>();
+services.AddScoped<OutboxDispatchService>();
+services.AddScoped<LegacyImportService>();
         services.AddScoped<BackupRecordService>();
         services.AddScoped<TelemetryService>();
         services.AddScoped<SupportQueryService>();
@@ -82,3 +65,4 @@ public static class DependencyInjection
         return services;
     }
 }
+

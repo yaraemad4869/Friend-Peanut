@@ -22,10 +22,10 @@ public class RecordSortingLossValidator : AbstractValidator<RecordSortingLossCom
 
 public class RecordSortingLossHandler : ICommandHandler<RecordSortingLossCommand, Result<bool>>
 {
-    private readonly FriendPeanut.Domain.Abstractions.IRepository<ProductionLoss> _repo;
-    private readonly FriendPeanut.Domain.Abstractions.IRepository<ProductionOrder> _orderRepo;
+    private readonly IRepository<ProductionLoss> _repo;
+    private readonly IRepository<ProductionOrder> _orderRepo;
 
-    public RecordSortingLossHandler(FriendPeanut.Domain.Abstractions.IRepository<ProductionLoss> repo, FriendPeanut.Domain.Abstractions.IRepository<ProductionOrder> orderRepo)
+    public RecordSortingLossHandler(IRepository<ProductionLoss> repo, IRepository<ProductionOrder> orderRepo)
     {
         _repo = repo;
         _orderRepo = orderRepo;
@@ -49,5 +49,3 @@ public class RecordSortingLossHandler : ICommandHandler<RecordSortingLossCommand
         return Result<bool>.Success(true);
     }
 }
-
-

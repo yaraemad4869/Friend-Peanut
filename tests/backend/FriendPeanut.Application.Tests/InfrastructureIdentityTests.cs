@@ -1,3 +1,4 @@
+﻿using FriendPeanut.Infrastructure;
 using FriendPeanut.Domain.Identity;
 using FriendPeanut.Infrastructure.Identity;
 using FriendPeanut.Infrastructure.Persistence;
@@ -79,3 +80,4 @@ public class InfrastructureIdentityTests
         Assert.Equal("audit_events", auditType!.GetTableName());
     }
 }
+

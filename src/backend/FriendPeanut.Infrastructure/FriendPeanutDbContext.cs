@@ -1,4 +1,6 @@
-﻿using System;
+﻿using FriendPeanut.Domain.Support;
+using FriendPeanut.Domain.Common.ValueObjects;
+using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -20,6 +22,34 @@ public class FriendPeanutDbContext : DbContext, IApplicationDbContext
     public FriendPeanutDbContext(DbContextOptions<FriendPeanutDbContext> options) : base(options) { }
 
     public DbSet<AppUser> AppUsers => Set<AppUser>();
+    public DbSet<AppUser> Users => Set<AppUser>();
+    public DbSet<AuthSession> Sessions => Set<AuthSession>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<ResourceGrant> ResourceGrants => Set<ResourceGrant>();
+    public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
+    public DbSet<Device> Devices => Set<Device>();
+    public DbSet<DeviceCertificate> DeviceCertificates => Set<DeviceCertificate>();
+    public DbSet<DeviceEnrollment> DeviceEnrollments => Set<DeviceEnrollment>();
+    public DbSet<DeviceHeartbeat> DeviceHeartbeats => Set<DeviceHeartbeat>();
+    public DbSet<TelemetryStream> TelemetryStreams => Set<TelemetryStream>();
+    public DbSet<ClientLogEvent> ClientLogEvents => Set<ClientLogEvent>();
+    public DbSet<TelemetryIngestReceipt> TelemetryIngestReceipts => Set<TelemetryIngestReceipt>();
+    public DbSet<OperationsJob> OperationsJobs => Set<OperationsJob>();
+    public DbSet<OperationsJobStep> OperationsJobSteps => Set<OperationsJobStep>();
+    public DbSet<ManagedAsset> ManagedAssets => Set<ManagedAsset>();
+    public DbSet<AssetCapability> AssetCapabilities => Set<AssetCapability>();
+    public DbSet<BackupRun> BackupRuns => Set<BackupRun>();
+    public DbSet<RestoreDrill> RestoreDrills => Set<RestoreDrill>();
+    public DbSet<NetworkChangePlan> NetworkChangePlans => Set<NetworkChangePlan>();
+    public DbSet<ReleaseManifest> ReleaseManifests => Set<ReleaseManifest>();
+    public DbSet<ReleaseJob> ReleaseJobs => Set<ReleaseJob>();
+    public DbSet<DiagnosticBundleJob> DiagnosticBundleJobs => Set<DiagnosticBundleJob>();
+    public DbSet<UsedOperationNonce> UsedOperationNonces => Set<UsedOperationNonce>();
+    public DbSet<ImportBatch> ImportBatches => Set<ImportBatch>();
+    public DbSet<ImportMappingRow> ImportMappingRows => Set<ImportMappingRow>();
+    public DbSet<ImportError> ImportErrors => Set<ImportError>();
+    public DbSet<ReconciliationReport> ReconciliationReports => Set<ReconciliationReport>();
+    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
     public DbSet<Role> Roles => Set<Role>();
     public DbSet<Permission> Permissions => Set<Permission>();
     public DbSet<UserRole> UserRoles => Set<UserRole>();
@@ -53,6 +83,7 @@ public class FriendPeanutDbContext : DbContext, IApplicationDbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Ignore<Money>();
         base.OnModelCreating(modelBuilder);
         modelBuilder.HasDefaultSchema("friend_peanut");
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(FriendPeanutDbContext).Assembly);
@@ -74,5 +105,6 @@ public class FriendPeanutDbContext : DbContext, IApplicationDbContext
         return await base.SaveChangesAsync(cancellationToken);
     }
 }
+
 
 

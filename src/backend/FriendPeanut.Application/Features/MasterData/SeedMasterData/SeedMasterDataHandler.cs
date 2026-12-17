@@ -5,54 +5,63 @@ using System.Threading.Tasks;
 using FriendPeanut.Application.Common;
 using FriendPeanut.Domain.Abstractions;
 using FriendPeanut.Domain.MasterData;
+using FriendPeanut.Application.Common.Transactions;
 
 namespace FriendPeanut.Application.Features.MasterData.SeedMasterData;
 
-public record SeedMasterDataCommand;
-
-public class SeedMasterDataHandler : ICommandHandler<SeedMasterDataCommand, Result<bool>>
+public class SeedMasterDataHandler
 {
     private readonly IRepository<Warehouse> _warehouseRepo;
     private readonly IRepository<Item> _itemRepo;
+    private readonly IUnitOfWork _unitOfWork;
 
-    public SeedMasterDataHandler(IRepository<Warehouse> warehouseRepo, IRepository<Item> itemRepo)
+    public SeedMasterDataHandler(IRepository<Warehouse> warehouseRepo, IRepository<Item> itemRepo, IUnitOfWork unitOfWork)
     {
         _warehouseRepo = warehouseRepo;
         _itemRepo = itemRepo;
+        _unitOfWork = unitOfWork;
     }
 
-    public async Task<Result<bool>> HandleAsync(SeedMasterDataCommand command, CancellationToken cancellationToken)
+    public async Task<Result<bool>> HandleAsync(SeedMasterDataCommand command, CancellationToken ct)
     {
-        var fixedWarehouses = new[] { 
-            ("Main Warehouse", "MAIN"), 
-            ("Peeling Warehouse", "PEEL"), 
-            ("Al Oweinat Warehouse", "OWEINAT"), 
-            ("Factory 1 Storage", "F1") 
-        };
-        
-        var existingWarehouses = await _warehouseRepo.GetAllAsync(cancellationToken);
-        
-        foreach (var (name, code) in fixedWarehouses)
+        await _unitOfWork.BeginTransactionAsync(ct);
+        try
         {
-            if (!existingWarehouses.Any(w => w.Code == code))
+            // Warehouse constructor: Warehouse(Guid id, string code, string nameAr)
+            var warehouses = new[]
             {
-                var warehouse = new Warehouse(Guid.NewGuid(), name, code);
-                await _warehouseRepo.AddAsync(warehouse, cancellationToken);
-            }
-        }
+                new { Code = "WH-MAIN", NameAr = "المخزن الرئيسي" },
+                new { Code = "WH-F1", NameAr = "مخزن مصنع 1 (الفرز)" },
+                new { Code = "WH-F2", NameAr = "مخزن مصنع 2 (التقشير)" },
+                new { Code = "WH-AGRI", NameAr = "المخزن الزراعي" }
+            };
 
-        var seedItems = new[] { "Raw Peanut Grade A", "Raw Peanut Grade B", "Peeled Peanut", "Packaged Peanut 1KG" };
-        var existingItems = await _itemRepo.GetAllAsync(cancellationToken);
-        
-        foreach (var itemName in seedItems)
+            foreach (var whData in warehouses)
+            {
+                var existing = await _warehouseRepo.ListAsync(w => w.Code == whData.Code, ct);
+                if (!existing.Any())
+                {
+                    var warehouse = new Warehouse(Guid.NewGuid(), whData.Code, whData.NameAr);
+                    await _warehouseRepo.AddAsync(warehouse, ct);
+                }
+            }
+
+            // Item constructor: Item(Guid id, string code, string nameAr, Guid categoryId)
+            var seedItem = new Item(Guid.NewGuid(), "SEED-001", "فول سوداني خام", Guid.Empty);
+            var existingItem = await _itemRepo.ListAsync(i => i.Code == seedItem.Code, ct);
+            if (!existingItem.Any())
+            {
+                await _itemRepo.AddAsync(seedItem, ct);
+            }
+
+            await _unitOfWork.SaveChangesAsync(ct);
+            await _unitOfWork.CommitTransactionAsync(ct);
+            return Result<bool>.Success(true);
+        }
+        catch (Exception ex)
         {
-            if (!existingItems.Any(i => i.Name == itemName))
-            {
-                var item = new Item(Guid.NewGuid(), itemName, "PEANUT");
-                await _itemRepo.AddAsync(item, cancellationToken);
-            }
+            await _unitOfWork.RollbackTransactionAsync(ct);
+            return Result<bool>.Failure(ex.Message);
         }
-
-        return Result<bool>.Success(true);
     }
 }
