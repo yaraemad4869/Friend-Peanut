@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using FriendPeanut.Domain.Inventory;
@@ -12,5 +13,6 @@ namespace FriendPeanut.Domain.Repositories
         Task AddAsync(StockDocument document, CancellationToken ct);
         Task UpdateAsync(StockDocument document, CancellationToken ct);
         Task AddLedgerEntryAsync(StockLedgerEntry entry, CancellationToken ct);
+        Task<bool> HasReversalAsync(Guid originalDocumentId, CancellationToken ct);
     }
 }

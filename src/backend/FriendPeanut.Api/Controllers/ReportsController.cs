@@ -2,110 +2,113 @@
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
-using FriendPeanut.Application.Common;
-using FriendPeanut.Application.Features.Reports.ReceiptsIssuesReport;
-using FriendPeanut.Application.Features.Reports.Factory1ProductionReport;
-using FriendPeanut.Application.Features.Reports.WorkUnitReport;
-using FriendPeanut.Application.Features.Reports.NesbaRecoveredProduct;
-using FriendPeanut.Application.Features.Reports.PartyActivity;
-using FriendPeanut.Application.Features.Reports.ExecutiveOperational;
+using FriendPeanut.Application.Services;
 
-namespace FriendPeanut.Api.Controllers;
-
-[ApiController]
-[Route("api/v1/reports")]
-public class ReportsController : ControllerBase
+namespace FriendPeanut.Api.Controllers
 {
-    private readonly ReceiptsIssuesReportHandler _receiptsIssuesHandler;
-    private readonly Factory1ProductionReportHandler _factory1Handler;
-    private readonly WorkUnitReportHandler _workUnitHandler;
-    private readonly NesbaRecoveredProductHandler _nesbaHandler;
-    private readonly PartyActivityHandler _partyActivityHandler;
-    private readonly ExecutiveOperationalHandler _executiveHandler;
-
-    public ReportsController(
-        ReceiptsIssuesReportHandler receiptsIssuesHandler,
-        Factory1ProductionReportHandler factory1Handler,
-        WorkUnitReportHandler workUnitHandler,
-        NesbaRecoveredProductHandler nesbaHandler,
-        PartyActivityHandler partyActivityHandler,
-        ExecutiveOperationalHandler executiveHandler)
+    [ApiController]
+    [Route("api/v1/reports")]
+    public class ReportsController : ControllerBase
     {
-        _receiptsIssuesHandler = receiptsIssuesHandler;
-        _factory1Handler = factory1Handler;
-        _workUnitHandler = workUnitHandler;
-        _nesbaHandler = nesbaHandler;
-        _partyActivityHandler = partyActivityHandler;
-        _executiveHandler = executiveHandler;
-    }
+        private readonly IStockMovementReportService _movementService;
+        private readonly IFactoryProductionReportService _productionService;
+        private readonly INesbaReportService _nesbaService;
+        private readonly IBayftReportService _bayftService;
+        private readonly IPartyActivityReportService _partyService;
+        private readonly IExecutiveReportService _executiveService;
 
-    [HttpGet("receipts-issues")]
-    public async Task<IActionResult> GetReceiptsIssuesReport(
-        [FromQuery] DateOnly fromDate,
-        [FromQuery] DateOnly toDate,
-        [FromQuery] Guid? warehouseId = null,
-        [FromQuery] Guid? itemId = null,
-        CancellationToken ct = default)
-    {
-        var query = new ReceiptsIssuesReportQuery(fromDate, toDate, warehouseId, itemId);
-        var result = await _receiptsIssuesHandler.HandleAsync(query, ct);
-        return result.IsSuccess ? Ok(result.Value) : BadRequest(result.Error);
-    }
+        public ReportsController(
+            IStockMovementReportService movementService,
+            IFactoryProductionReportService productionService,
+            INesbaReportService nesbaService,
+            IBayftReportService bayftService,
+            IPartyActivityReportService partyService,
+            IExecutiveReportService executiveService)
+        {
+            _movementService = movementService;
+            _productionService = productionService;
+            _nesbaService = nesbaService;
+            _bayftService = bayftService;
+            _partyService = partyService;
+            _executiveService = executiveService;
+        }
 
-    [HttpGet("factory1-production")]
-    public async Task<IActionResult> GetFactory1ProductionReport(
-        [FromQuery] DateOnly fromDate,
-        [FromQuery] DateOnly toDate,
-        [FromQuery] Guid? factoryId = null,
-        CancellationToken ct = default)
-    {
-        var query = new Factory1ProductionReportQuery(fromDate, toDate, factoryId);
-        var result = await _factory1Handler.HandleAsync(query, ct);
-        return result.IsSuccess ? Ok(result.Value) : BadRequest(result.Error);
-    }
+        // REP-03
+        [HttpGet("stock-movements")]
+        public async Task<IActionResult> GetStockMovements(
+            [FromQuery] DateTime fromDate,
+            [FromQuery] DateTime toDate,
+            [FromQuery] Guid? warehouseId,
+            [FromQuery] Guid? itemId,
+            [FromQuery] string? movementType,
+            CancellationToken ct)
+        {
+            var request = new StockMovementReportRequest(fromDate, toDate, warehouseId, itemId, movementType);
+            var result = await _movementService.GenerateAsync(request, ct);
+            return Ok(result);
+        }
 
-    [HttpGet("work-units")]
-    public async Task<IActionResult> GetWorkUnitReport(
-        [FromQuery] Guid? seasonId = null,
-        CancellationToken ct = default)
-    {
-        var query = new WorkUnitReportQuery(seasonId);
-        var result = await _workUnitHandler.HandleAsync(query, ct);
-        return result.IsSuccess ? Ok(result.Value) : BadRequest(result.Error);
-    }
+        // REP-06
+        [HttpGet("factory-production")]
+        public async Task<IActionResult> GetFactoryProduction(
+            [FromQuery] DateTime fromDate,
+            [FromQuery] DateTime toDate,
+            [FromQuery] Guid? productionOrderId,
+            CancellationToken ct)
+        {
+            var request = new FactoryProductionReportRequest(fromDate, toDate, productionOrderId);
+            var result = await _productionService.GenerateAsync(request, ct);
+            return Ok(result);
+        }
 
-    [HttpGet("nesba-recovered")]
-    public async Task<IActionResult> GetNesbaRecoveredReport(
-        [FromQuery] DateOnly fromDate,
-        [FromQuery] DateOnly toDate,
-        CancellationToken ct = default)
-    {
-        var query = new NesbaRecoveredProductQuery(fromDate, toDate);
-        var result = await _nesbaHandler.HandleAsync(query, ct);
-        return result.IsSuccess ? Ok(result.Value) : BadRequest(result.Error);
-    }
+        // REP-09
+        [HttpGet("nesba")]
+        public async Task<IActionResult> GetNesba(
+            [FromQuery] DateTime fromDate,
+            [FromQuery] DateTime toDate,
+            [FromQuery] Guid? itemId,
+            CancellationToken ct)
+        {
+            var request = new NesbaReportRequest(fromDate, toDate, itemId);
+            var result = await _nesbaService.GenerateAsync(request, ct);
+            return Ok(result);
+        }
 
-    [HttpGet("party-activity")]
-    public async Task<IActionResult> GetPartyActivityReport(
-        [FromQuery] Guid partyId,
-        [FromQuery] DateOnly fromDate,
-        [FromQuery] DateOnly toDate,
-        CancellationToken ct = default)
-    {
-        var query = new PartyActivityQuery(partyId, fromDate, toDate);
-        var result = await _partyActivityHandler.HandleAsync(query, ct);
-        return result.IsSuccess ? Ok(result.Value) : BadRequest(result.Error);
-    }
+        // REP-12
+        [HttpGet("bayfts")]
+        public async Task<IActionResult> GetBayftReport(
+            [FromQuery] Guid seasonId,
+            [FromQuery] Guid? bayftId,
+            CancellationToken ct)
+        {
+            var request = new BayftReportRequest(seasonId, bayftId);
+            var result = await _bayftService.GenerateAsync(request, ct);
+            return Ok(result);
+        }
 
-    [HttpGet("executive")]
-    public async Task<IActionResult> GetExecutiveOperationalReport(
-        [FromQuery] DateOnly fromDate,
-        [FromQuery] DateOnly toDate,
-        CancellationToken ct = default)
-    {
-        var query = new ExecutiveOperationalQuery(fromDate, toDate);
-        var result = await _executiveHandler.HandleAsync(query, ct);
-        return result.IsSuccess ? Ok(result.Value) : BadRequest(result.Error);
+        // REP-15
+        [HttpGet("party-activity")]
+        public async Task<IActionResult> GetPartyActivity(
+            [FromQuery] Guid? partyId,
+            [FromQuery] DateTime? fromDate,
+            [FromQuery] DateTime? toDate,
+            CancellationToken ct)
+        {
+            var request = new PartyActivityReportRequest(partyId, fromDate, toDate);
+            var result = await _partyService.GenerateAsync(request, ct);
+            return Ok(result);
+        }
+
+        // REP-18
+        [HttpGet("executive")]
+        public async Task<IActionResult> GetExecutiveKPIs(
+            [FromQuery] DateTime fromDate,
+            [FromQuery] DateTime toDate,
+            CancellationToken ct)
+        {
+            var request = new ExecutiveReportRequest(fromDate, toDate);
+            var result = await _executiveService.GenerateAsync(request, ct);
+            return Ok(result);
+        }
     }
 }
-

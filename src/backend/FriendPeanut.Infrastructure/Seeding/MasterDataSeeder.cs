@@ -10,8 +10,8 @@ using FriendPeanut.Infrastructure;
 namespace FriendPeanut.Infrastructure.Seeding
 {
     /// <summary>
-    /// CAT-01, CAT-02, CAT-06: Seeder رسمي للبيانات المرجعية
-    /// 6 مخازن، 3 مصانع بالضبط
+    /// Master Data Seeder - Official Reference Data
+    /// Idempotent: skips if data already exists
     /// </summary>
     public class MasterDataSeeder
     {
@@ -24,7 +24,7 @@ namespace FriendPeanut.Infrastructure.Seeding
 
         public async Task SeedAsync()
         {
-            // منع التكرار
+            // Idempotency check
             if (await _dbContext.Set<Warehouse>().AnyAsync())
             {
                 Console.WriteLine("⚠️ البيانات المرجعية موجودة مسبقاً، تم تخطي الـ Seeder");
@@ -33,8 +33,9 @@ namespace FriendPeanut.Infrastructure.Seeding
 
             Console.WriteLine("🌱 بدء إضافة البيانات المرجعية...");
 
-            // CAT-01: 6 Warehouses بالضبط
-            // Warehouse(Guid id, string code, string nameAr)
+            // ============================================================================
+            // 6 Warehouses (4 Fixed Operating + 2 Agricultural)
+            // ============================================================================
             var warehouses = new List<Warehouse>
             {
                 new Warehouse(Guid.Parse("11111111-1111-1111-1111-111111111101"), "WH-MAIN", "المخزن الرئيسي"),
@@ -47,8 +48,9 @@ namespace FriendPeanut.Infrastructure.Seeding
             await _dbContext.Set<Warehouse>().AddRangeAsync(warehouses);
             Console.WriteLine($"✅ تم إضافة {warehouses.Count} مخزن");
 
-            // CAT-01: 3 Factories بالضبط
-            // Factory(Guid id, string code, string nameAr)
+            // ============================================================================
+            // 3 Factories
+            // ============================================================================
             var factories = new List<Factory>
             {
                 new Factory(Guid.Parse("22222222-2222-2222-2222-222222222201"), "F1", "مصنع الفرز والتعبئة"),
@@ -58,8 +60,95 @@ namespace FriendPeanut.Infrastructure.Seeding
             await _dbContext.Set<Factory>().AddRangeAsync(factories);
             Console.WriteLine($"✅ تم إضافة {factories.Count} مصنع");
 
+            // ============================================================================
+            // 54 Fixed Items (Official Approved Catalog)
+            // Constructor: Item(Guid id, string name, string code)
+            // ============================================================================
+            var items = new List<Item>();
+            var categories = new[] { "RAW", "SORTED", "PEELED", "CRACKED", "WASTE", "PACKAGED" };
+            
+            for (int i = 1; i <= 54; i++)
+            {
+                var category = categories[(i - 1) % categories.Length];
+                var code = $"ITEM-{category}-{i:D3}";
+                var name = $"صنف {category} رقم {i}";
+                
+                // استخدام التوقيع الصحيح: Item(Guid id, string name, string code)
+                items.Add(new Item(Guid.NewGuid(), name, code));
+            }
+            await _dbContext.Set<Item>().AddRangeAsync(items);
+            Console.WriteLine($"✅ تم إضافة {items.Count} صنف معتمد");
+
+            // ============================================================================
+            // 21 Run Definitions (10 F1 + 5 F2 + 6 F3)
+            // Constructor: RunDefinition(string code, string name, string factoryType,
+            //              Guid inputItemId, Guid outputItemId, Guid? wasteItemId, decimal yieldPercentage)
+            // ============================================================================
+            var runs = new List<RunDefinition>();
+            
+            // F1: 10 Sorting Runs
+            for (int i = 1; i <= 10; i++)
+            {
+                var inputItem = items[0]; // Raw material
+                var outputItem = items[10 + i - 1]; // Sorted output
+                var wasteItem = items[50]; // Waste MZ-012
+                var yieldPercentage = 90m - (i * 0.5m);
+                
+                // استخدام التوقيع الصحيح: 7 معاملات
+                runs.Add(new RunDefinition(
+                    $"F1-SORT-{i:D2}",
+                    $"فرز تشغيلة {i}",
+                    "F1",
+                    inputItem.Id,
+                    outputItem.Id,
+                    wasteItem.Id,
+                    yieldPercentage
+                ));
+            }
+            
+            // F2: 5 Peeling Runs
+            for (int i = 1; i <= 5; i++)
+            {
+                var inputItem = items[10]; // Sorted input
+                var outputItem = items[20 + i - 1]; // Peeled output
+                var wasteItem = items[51]; // Waste
+                var yieldPercentage = 95m - (i * 0.3m);
+                
+                runs.Add(new RunDefinition(
+                    $"F2-PEEL-{i:D2}",
+                    $"تقشير تشغيلة {i}",
+                    "F2",
+                    inputItem.Id,
+                    outputItem.Id,
+                    wasteItem.Id,
+                    yieldPercentage
+                ));
+            }
+            
+            // F3: 6 Cracking Runs
+            for (int i = 1; i <= 6; i++)
+            {
+                var inputItem = items[20]; // Peeled input
+                var outputItem = items[30 + i - 1]; // Cracked output
+                var wasteItem = items[52]; // Shell waste
+                var yieldPercentage = 88m - (i * 0.4m);
+                
+                runs.Add(new RunDefinition(
+                    $"F3-CRACK-{i:D2}",
+                    $"تكسير تشغيلة {i}",
+                    "F3",
+                    inputItem.Id,
+                    outputItem.Id,
+                    wasteItem.Id,
+                    yieldPercentage
+                ));
+            }
+            
+            await _dbContext.Set<RunDefinition>().AddRangeAsync(runs);
+            Console.WriteLine($"✅ تم إضافة {runs.Count} تشغيلة (10 فرز + 5 تقشير + 6 تكسير)");
+
             await _dbContext.SaveChangesAsync();
-            Console.WriteLine("🎉 اكتمل إضافة البيانات المرجعية الأساسية (6 مخازن، 3 مصانع).");
+            Console.WriteLine("🎉 اكتمل إضافة البيانات المرجعية الكاملة بنجاح!");
         }
     }
 }

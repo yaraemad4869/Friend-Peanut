@@ -82,8 +82,8 @@ public class DatabaseSeeder
     {
         if (await _dbContext.CostCenters.AnyAsync()) return;
         _dbContext.CostCenters.AddRange(
-            new CostCenter(Guid.Parse("30303030-3030-3030-3030-303030303030"), "CC-AGRI", "التكاليف الزراعية"),
-            new CostCenter(Guid.Parse("40404040-4040-4040-4040-404040404040"), "CC-FACT1", "مصنع 1 - الفرز")
+            new CostCenter(Guid.Parse("30303030-3030-3030-3030-303030303030"), "CC-AGRI", "التكاليف الزراعية", "التكاليف الزراعية"),
+            new CostCenter(Guid.Parse("40404040-4040-4040-4040-404040404040"), "CC-FACT1", "مصنع 1 - الفرز", "مصنع 1 - الفرز")
         );
         _logger.LogInformation("  ↳ Seeded Cost Centers");
     }
@@ -115,5 +115,6 @@ public class DatabaseSeeder
         _logger.LogInformation("  ↳ Seeded Admin User");
     }
 }
+
 
 

@@ -2,86 +2,68 @@
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
-using FriendPeanut.Application.Common;
-using FriendPeanut.Application.Features.Inventory.CreateStockDocument;
-using FriendPeanut.Application.Features.Inventory.AdjustStock;
-using FriendPeanut.Application.Features.Inventory.ReverseStockDocument;
-using FriendPeanut.Application.Features.Inventory.ReturnStock;
-using FriendPeanut.Application.Features.Inventory.PrintStockDocument;
-using FriendPeanut.Application.Features.Inventory.AttachDocument;
+using FriendPeanut.Application.Services;
 
-namespace FriendPeanut.Api.Controllers;
-
-[ApiController]
-[Route("api/v1/inventory")]
-public class InventoryController : ControllerBase
+namespace FriendPeanut.Api.Controllers
 {
-    private readonly CreateStockDocumentHandler _createHandler;
-    private readonly AdjustStockHandler _adjustHandler;
-    private readonly ReverseStockDocumentHandler _reverseHandler;
-    private readonly ReturnStockHandler _returnHandler;
-    private readonly PrintStockDocumentHandler _printHandler;
-    private readonly AttachDocumentHandler _attachHandler;
-
-    public InventoryController(
-        CreateStockDocumentHandler createHandler,
-        AdjustStockHandler adjustHandler,
-        ReverseStockDocumentHandler reverseHandler,
-        ReturnStockHandler returnHandler,
-        PrintStockDocumentHandler printHandler,
-        AttachDocumentHandler attachHandler)
+    [ApiController]
+    [Route("api/v1/inventory")]
+    public class InventoryController : ControllerBase
     {
-        _createHandler = createHandler;
-        _adjustHandler = adjustHandler;
-        _reverseHandler = reverseHandler;
-        _returnHandler = returnHandler;
-        _printHandler = printHandler;
-        _attachHandler = attachHandler;
-    }
+        private readonly IReturnService _returnService;
+        private readonly IStockCountService _countService;
+        private readonly IAdjustmentService _adjustmentService;
+        private readonly IReversalService _reversalService;
 
-    [HttpPost("stock-documents")]
-    public async Task<IActionResult> CreateStockDocument([FromBody] CreateStockDocumentCommand command, CancellationToken ct)
-    {
-        // CreateStockDocumentHandler.Handle returns Guid directly, not Result<Guid>
-        var resultId = await _createHandler.HandleAsync(command, ct);
-        return resultId != Guid.Empty ? Ok(resultId) : BadRequest("Failed to create document");
-    }
+        public InventoryController(
+            IReturnService returnService,
+            IStockCountService countService,
+            IAdjustmentService adjustmentService,
+            IReversalService reversalService)
+        {
+            _returnService = returnService;
+            _countService = countService;
+            _adjustmentService = adjustmentService;
+            _reversalService = reversalService;
+        }
 
-    [HttpPost("stock-documents/{id:guid}/adjust")]
-    public async Task<IActionResult> AdjustStock(Guid id, [FromBody] AdjustStockCommand command, CancellationToken ct)
-    {
-        var result = await _adjustHandler.HandleAsync(command, ct);
-        return result.IsSuccess ? Ok() : BadRequest(result.Error);
-    }
+        // INV-09: Returns
+        [HttpPost("returns/{returnType}")]
+        public async Task<IActionResult> CreateReturn(string returnType, [FromBody] ReturnRequest request, CancellationToken ct)
+        {
+            var result = await _returnService.CreateReturnAsync(returnType, request, ct);
+            return CreatedAtAction(nameof(CreateReturn), new { id = result }, new { id = result });
+        }
 
-    [HttpPost("stock-documents/{id:guid}/reverse")]
-    public async Task<IActionResult> ReverseStockDocument(Guid id, [FromQuery] string reversedBy = "system", CancellationToken ct = default)
-    {
-        var command = new ReverseStockDocumentCommand(id, reversedBy, "Manual reversal");
-        var result = await _reverseHandler.HandleAsync(command, ct);
-        return result.IsSuccess ? Ok() : BadRequest(result.Error);
-    }
+        // INV-10: Stock Count
+        [HttpPost("counts")]
+        public async Task<IActionResult> CreateCount([FromBody] StockCountRequest request, CancellationToken ct)
+        {
+            var result = await _countService.CreateCountAsync(request, ct);
+            return CreatedAtAction(nameof(FinalizeCount), new { id = result }, new { id = result });
+        }
 
-    [HttpPost("stock-documents/{id:guid}/return")]
-    public async Task<IActionResult> ReturnStock(Guid id, [FromBody] ReturnStockCommand command, CancellationToken ct)
-    {
-        var result = await _returnHandler.HandleAsync(command, ct);
-        return result.IsSuccess ? Ok() : BadRequest(result.Error);
-    }
+        [HttpPost("counts/{id}/finalize")]
+        public async Task<IActionResult> FinalizeCount(Guid id, CancellationToken ct)
+        {
+            var result = await _countService.FinalizeCountAsync(id, ct);
+            return Ok(new { id = result });
+        }
 
-    [HttpPost("stock-documents/{id:guid}/print")]
-    public async Task<IActionResult> PrintStockDocument(Guid id, [FromQuery] string format = "PDF", CancellationToken ct = default)
-    {
-        var command = new PrintStockDocumentCommand(id, format);
-        var result = await _printHandler.HandleAsync(command, ct);
-        return result.IsSuccess ? Ok(result.Value) : BadRequest(result.Error);
-    }
+        // INV-11: Adjustments
+        [HttpPost("adjustments")]
+        public async Task<IActionResult> CreateAdjustment([FromBody] AdjustmentRequest request, CancellationToken ct)
+        {
+            var result = await _adjustmentService.CreateAdjustmentAsync(request, ct);
+            return CreatedAtAction(nameof(CreateAdjustment), new { id = result }, new { id = result });
+        }
 
-    [HttpPost("stock-documents/{id:guid}/attachments")]
-    public async Task<IActionResult> AttachDocument(Guid id, [FromBody] AttachDocumentCommand command, CancellationToken ct)
-    {
-        var result = await _attachHandler.HandleAsync(command, ct);
-        return result.IsSuccess ? Ok() : BadRequest(result.Error);
+        // INV-13: Reversals
+        [HttpPost("documents/{id}/reverse")]
+        public async Task<IActionResult> ReverseDocument(Guid id, [FromQuery] string reason, CancellationToken ct)
+        {
+            var result = await _reversalService.ReverseDocumentAsync(id, reason, ct);
+            return CreatedAtAction(nameof(ReverseDocument), new { id = result }, new { id = result });
+        }
     }
 }
-

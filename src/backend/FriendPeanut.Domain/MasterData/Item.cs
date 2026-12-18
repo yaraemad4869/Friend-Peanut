@@ -80,4 +80,7 @@ public class Item : AggregateRoot
         IsActive = true;
         Status = ItemStatus.Active;
     }
+    public void Retire() => IsActive = false;
+    public void Update(string name, string nameAr, string baseUnit) { Name = name; NameAr = nameAr; }
 }
+
