@@ -1198,7 +1198,58 @@ namespace FriendPeanut.Infrastructure.Migrations
 
                     b.HasIndex("StockDocumentId");
 
-                    b.ToTable("StockDocumentLine", "friend_peanut");
+                    b.ToTable("StockDocumentLines", "friend_peanut");
+                });
+
+            modelBuilder.Entity("FriendPeanut.Domain.Inventory.StockLedgerEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("BalanceAfter")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("ItemCodeSnapshot")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("ItemId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("LotNumber")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("Quantity")
+                        .HasColumnType("numeric");
+
+                    b.Property<Guid?>("ReversesEntryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("StockDocumentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("TransactionType")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<decimal>("UnitCost")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("WarehouseCodeSnapshot")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("WarehouseId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("StockLedgerEntries", "friend_peanut");
                 });
 
             modelBuilder.Entity("FriendPeanut.Domain.MasterData.CostCenter", b =>
@@ -1231,6 +1282,28 @@ namespace FriendPeanut.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("CostCenters", "friend_peanut");
+                });
+
+            modelBuilder.Entity("FriendPeanut.Domain.MasterData.Factory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("NameAr")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<long>("Version")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Factories", "friend_peanut");
                 });
 
             modelBuilder.Entity("FriendPeanut.Domain.MasterData.Item", b =>
@@ -1595,6 +1668,44 @@ namespace FriendPeanut.Infrastructure.Migrations
                     b.ToTable("ProductionOutput", "friend_peanut");
                 });
 
+            modelBuilder.Entity("FriendPeanut.Domain.Production.RunDefinition", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("FactoryType")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("InputItemId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("OutputItemId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("RunCode")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<decimal>("StandardYieldPercentage")
+                        .HasColumnType("numeric");
+
+                    b.Property<Guid?>("WasteItemId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("RunDefinitions", "friend_peanut");
+                });
+
             modelBuilder.Entity("FriendPeanut.Domain.PurchasesAndSales.PurchaseDocument", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1655,6 +1766,45 @@ namespace FriendPeanut.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("SalesDocuments", "friend_peanut");
+                });
+
+            modelBuilder.Entity("FriendPeanut.Domain.Shared.IdempotencyRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Endpoint")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("HttpStatusCode")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("IdempotencyKey")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("ResponsePayload")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpiresAtUtc");
+
+                    b.HasIndex("IdempotencyKey")
+                        .IsUnique();
+
+                    b.ToTable("idempotency_records", "friend_peanut");
                 });
 
             modelBuilder.Entity("FriendPeanut.Domain.Support.AssetCapability", b =>

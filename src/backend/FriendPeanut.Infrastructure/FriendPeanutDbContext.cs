@@ -10,12 +10,15 @@ using FriendPeanut.Application.Common;
 using FriendPeanut.Domain.Common;
 using FriendPeanut.Domain.Identity;
 using FriendPeanut.Domain.MasterData;
+using FriendPeanut.Domain.Shared;
 using FriendPeanut.Domain.Inventory;
 using FriendPeanut.Domain.Agriculture;
 using FriendPeanut.Domain.Production;
 using FriendPeanut.Domain.PurchasesAndSales;
 using FriendPeanut.Domain.Finance;
 
+
+using FriendPeanut.Application.Common.Transactions;
 namespace FriendPeanut.Infrastructure;
 
 public class FriendPeanutDbContext : DbContext, IApplicationDbContext
@@ -86,6 +89,17 @@ public class FriendPeanutDbContext : DbContext, IApplicationDbContext
     {
         modelBuilder.Ignore<Money>();
         base.OnModelCreating(modelBuilder);
+            // IdempotencyRecord Configuration (INV-08)
+            modelBuilder.Entity<IdempotencyRecord>(entity =>
+            {
+                entity.ToTable("idempotency_records");
+                entity.HasKey(e => e.Id);
+                entity.Property(e => e.IdempotencyKey).IsRequired().HasMaxLength(200);
+                entity.Property(e => e.Endpoint).IsRequired().HasMaxLength(500);
+                entity.Property(e => e.ResponsePayload).IsRequired();
+                entity.HasIndex(e => e.IdempotencyKey).IsUnique();
+                entity.HasIndex(e => e.ExpiresAtUtc);
+            });
         modelBuilder.HasDefaultSchema("friend_peanut");
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(FriendPeanutDbContext).Assembly);
         modelBuilder.Entity<UserRole>().HasKey(ur => new { ur.UserId, ur.RoleId });
@@ -105,7 +119,19 @@ public class FriendPeanutDbContext : DbContext, IApplicationDbContext
         }
         return await base.SaveChangesAsync(cancellationToken);
     }
+        public DbSet<Factory> Factories { get; set; } = null!;
+        public DbSet<RunDefinition> RunDefinitions { get; set; } = null!;
+        public DbSet<StockDocumentLine> StockDocumentLines { get; set; } = null!;
+        public DbSet<StockLedgerEntry> StockLedgerEntries { get; set; } = null!;
+        public DbSet<IdempotencyRecord> IdempotencyRecords { get; set; } = null!;
 }
+
+
+
+
+
+
+
 
 
 

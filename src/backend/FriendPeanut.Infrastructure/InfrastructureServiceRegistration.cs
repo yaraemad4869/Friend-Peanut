@@ -19,7 +19,7 @@ public static class InfrastructureServiceRegistration
                 b => b.MigrationsAssembly("FriendPeanut.Infrastructure")));
 
         services.AddScoped<IApplicationDbContext>(provider => provider.GetRequiredService<FriendPeanutDbContext>());
-        services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<IUnitOfWork, FriendPeanut.Infrastructure.UnitOfWork.UnitOfWork>();
         services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
         
         services.AddScoped<IItemRepository, ItemRepository>();
@@ -31,6 +31,7 @@ public static class InfrastructureServiceRegistration
         return services;
     }
 }
+
 
 
 
