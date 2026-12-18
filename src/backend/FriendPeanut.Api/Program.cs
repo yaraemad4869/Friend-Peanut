@@ -23,7 +23,8 @@ builder.Services.AddSwaggerGen(c => {
 builder.Services.AddCors(opt => opt.AddPolicy("AllowAll", p => p.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader()));
 
 
-builder.Services.AddAuthorization(options =>
+builder.Services.AddAuthentication().AddCookie();
+        builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("reports.view", policy => policy.RequireAuthenticatedUser());
     options.AddPolicy("stock.count.create", policy => policy.RequireAuthenticatedUser());
@@ -40,7 +41,8 @@ if (app.Environment.IsDevelopment()) {
 
 app.UseHttpsRedirection();
 app.UseCors("AllowAll");
-app.UseAuthorization();
+app.UseAuthentication();
+        app.UseAuthorization();
 app.MapControllers();
 
 // Seed Database
@@ -58,6 +60,7 @@ Console.WriteLine("║  🏥 Health:      http://localhost:5185/api/v1/health   
 Console.WriteLine("╚══════════════════════════════════════════════════════════════════════╝\n");
 
 app.Run();
+
 
 
 

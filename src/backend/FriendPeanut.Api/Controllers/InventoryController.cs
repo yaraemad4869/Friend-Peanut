@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Microsoft.AspNetCore.Authorization;
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
@@ -7,7 +8,7 @@ using FriendPeanut.Application.Services;
 namespace FriendPeanut.Api.Controllers
 {
     [ApiController]
-    [Route("api/v1/inventory")]
+    [Route("api/v1/inventory")][Authorize]
     public class InventoryController : ControllerBase
     {
         private readonly IReturnService _returnService;
@@ -67,3 +68,4 @@ namespace FriendPeanut.Api.Controllers
         }
     }
 }
+

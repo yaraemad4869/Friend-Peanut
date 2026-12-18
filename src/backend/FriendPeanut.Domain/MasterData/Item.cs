@@ -82,5 +82,11 @@ public class Item : AggregateRoot
     }
     public void Retire() => IsActive = false;
     public void Update(string name, string nameAr, string baseUnit) { Name = name; NameAr = nameAr; }
+    public void Approve()
+    {
+        IsApproved = true;
+        Status = ItemStatus.Active;
+    }
 }
+
 

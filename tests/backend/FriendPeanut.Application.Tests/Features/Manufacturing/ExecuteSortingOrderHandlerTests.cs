@@ -1,4 +1,4 @@
-﻿using FriendPeanut.Domain.Abstractions;
+using FriendPeanut.Domain.Abstractions;
 using FriendPeanut.Application.Common.Transactions;
 using System;
 using System.Collections.Generic;
@@ -95,3 +95,5 @@ public class ExecuteSortingOrderHandlerTests
         balance.OnHandQuantity.Value.Should().Be(95m); // 100 - 50 (input) + 45 (output)
     }
 }
+
+

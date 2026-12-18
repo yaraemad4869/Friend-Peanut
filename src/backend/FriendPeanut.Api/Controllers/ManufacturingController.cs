@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Microsoft.AspNetCore.Authorization;
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
@@ -7,7 +8,7 @@ using FriendPeanut.Application.Services;
 namespace FriendPeanut.Api.Controllers
 {
     [ApiController]
-    [Route("api/v1/manufacturing/sorting")]
+    [Route("api/v1/manufacturing/sorting")][Authorize]
     public class ManufacturingController : ControllerBase
     {
         private readonly ISortingOrderService _sortingService;
@@ -34,3 +35,4 @@ namespace FriendPeanut.Api.Controllers
         }
     }
 }
+

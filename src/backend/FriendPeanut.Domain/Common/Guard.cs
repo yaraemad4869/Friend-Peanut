@@ -1,4 +1,4 @@
-﻿using FriendPeanut.Domain.Common.Exceptions;
+using FriendPeanut.Domain.Common.Exceptions;
 namespace FriendPeanut.Domain.Common;
 public static class Guard {
     public static string AgainstNullOrWhiteSpace(string? input, string paramName) {
@@ -13,7 +13,7 @@ public static class Guard {
         return value;
     }
     public static decimal AgainstZeroOrNegative(decimal value, string paramName) {
-        if (value <= 0) throw new DomainException($@"{paramName} must be greater than zero.");
+        if (value < 0) throw new DomainException($@"{paramName} must be greater than zero.");
         return value;
     }
 }

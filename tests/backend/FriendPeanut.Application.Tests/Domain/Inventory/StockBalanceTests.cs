@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using FriendPeanut.Domain.Events;
 using FriendPeanut.Domain.Inventory;
@@ -63,3 +63,7 @@ public class StockBalanceTests
         act.Should().Throw<Exception>().WithMessage("*only*available*");
     }
 }
+
+
+
+

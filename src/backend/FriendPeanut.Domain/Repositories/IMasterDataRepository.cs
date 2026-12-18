@@ -7,6 +7,9 @@ using FriendPeanut.Domain.Production;
 
 namespace FriendPeanut.Domain.Repositories
 {
+    /// <summary>
+    /// Repository interface for Master Data entities
+    /// </summary>
     public interface IMasterDataRepository
     {
         // Items
@@ -33,5 +36,19 @@ namespace FriendPeanut.Domain.Repositories
 
         // Units Conversion (MD-09)
         Task<UnitConversionRule?> GetConversionRuleAsync(string fromUnit, string toUnit, CancellationToken ct);
+
+        // Parties (MD-11)
+        Task<Party?> GetPartyByIdAsync(Guid id, CancellationToken ct);
+        Task AddPartyAsync(Party party, CancellationToken ct);
+        Task UpdatePartyAsync(Party party, CancellationToken ct);
+
+        // Cost Centers (MD-12)
+        Task<CostCenter?> GetCostCenterByIdAsync(Guid id, CancellationToken ct);
+        Task AddCostCenterAsync(CostCenter cc, CancellationToken ct);
+
+        // Lots (MD-13)
+        Task<Lot?> GetLotByIdAsync(Guid id, CancellationToken ct);
+        Task AddLotAsync(Lot lot, CancellationToken ct);
+        Task<IEnumerable<Lot>> GetLotsByItemIdAsync(Guid itemId, CancellationToken ct);
     }
 }

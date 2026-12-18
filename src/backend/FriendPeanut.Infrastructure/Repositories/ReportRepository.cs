@@ -6,102 +6,113 @@ using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using FriendPeanut.Domain.Abstractions;
 using FriendPeanut.Domain.Inventory;
+using FriendPeanut.Domain.Agriculture;
 using FriendPeanut.Domain.Reports;
+using FriendPeanut.Infrastructure.Persistence;
 
-namespace FriendPeanut.Infrastructure.Repositories;
-
-public class ReportRepository : IReportRepository
+namespace FriendPeanut.Infrastructure.Repositories
 {
-    private readonly FriendPeanutDbContext _dbContext;
-
-    public ReportRepository(FriendPeanutDbContext dbContext) => _dbContext = dbContext;
-
-    public async Task<IReadOnlyList<Factory1ProductionRecord>> GetFactory1ProductionReportAsync(
-        DateOnly fromDate, DateOnly toDate, Guid? factoryId, CancellationToken ct = default)
+    public class ReportRepository : IReportRepository
     {
-        var fromDateTime = fromDate.ToDateTime(TimeOnly.MinValue);
-        var toDateTime = toDate.ToDateTime(TimeOnly.MaxValue);
-        var query = _dbContext.ProductionOrders
-            .Where(o => o.DocumentDate >= fromDate && o.DocumentDate <= toDate);
+        private readonly FriendPeanutDbContext _context;
 
-        if (factoryId.HasValue)
-            query = query.Where(o => o.FactoryId == factoryId.Value);
+        public ReportRepository(FriendPeanutDbContext context)
+        {
+            _context = context ?? throw new ArgumentNullException(nameof(context));
+        }
 
-        var records = await query
-            .OrderByDescending(o => o.DocumentDate)
-            .Select(o => new Factory1ProductionRecord(
-                o.DocumentDate,
-                o.DocumentNo,
-                "Raw Material", 0m, "Final Product", 0m, 0m, 0m
-            ))
-            .ToListAsync(ct);
+        // REP-03: Receipts and Issues Report
+        public async Task<IReadOnlyList<ReceiptsIssuesRecord>> GetReceiptsIssuesReportAsync(
+            DateOnly fromDate, DateOnly toDate, Guid? itemId, Guid? warehouseId, CancellationToken ct = default)
+        {
+            var query = _context.Set<StockLedgerEntry>()
+                .Where(e => e.OccurredAtUtc >= fromDate.ToDateTime(TimeOnly.MinValue) && 
+                           e.OccurredAtUtc <= toDate.ToDateTime(TimeOnly.MaxValue));
 
-        return records.AsReadOnly();
-    }
+            if (itemId.HasValue)
+                query = query.Where(e => e.ItemId == itemId.Value);
+            if (warehouseId.HasValue)
+                query = query.Where(e => e.WarehouseId == warehouseId.Value);
 
-    public async Task<IReadOnlyList<ReceiptsIssuesRecord>> GetReceiptsIssuesReportAsync(
-        DateOnly fromDate, DateOnly toDate, Guid? itemId, Guid? warehouseId, CancellationToken ct = default)
-    {
-        var fromDateTime = fromDate.ToDateTime(TimeOnly.MinValue);
-        var toDateTime = toDate.ToDateTime(TimeOnly.MaxValue);
-        var query = _dbContext.StockDocuments
-            .Where(d => d.DocumentDate >= fromDate && d.DocumentDate <= toDate);
+            var entries = await query.ToListAsync(ct);
+            
+            // ReceiptsIssuesRecord(DateTime, string, string, string, string, string, decimal, decimal, decimal, string)
+            return entries.Select(e => new ReceiptsIssuesRecord(
+                e.OccurredAtUtc,
+                e.StockDocumentId.ToString(),
+                e.TransactionType,
+                e.ItemCodeSnapshot,
+                "LOT",
+                e.WarehouseCodeSnapshot,
+                e.Quantity,
+                e.BalanceAfter,
+                e.UnitCost,
+                "DEFAULT"
+            )).ToList();
+        }
 
-        if (itemId.HasValue)
-            query = query.Where(d => d.Lines.Any(l => l.ItemId == itemId.Value));
-        if (warehouseId.HasValue)
-            query = query.Where(d => d.WarehouseId == warehouseId.Value);
+        // REP-06: Factory 1 Production Report
+        public async Task<IReadOnlyList<Factory1ProductionRecord>> GetFactory1ProductionReportAsync(
+            DateOnly fromDate, DateOnly toDate, Guid? factoryId, CancellationToken ct = default)
+        {
+            var docs = await _context.Set<StockDocument>()
+                .Include(d => d.Lines)
+                .Where(d => d.DocumentDate >= fromDate && 
+                           d.DocumentDate <= toDate &&
+                           (d.ReferenceType == "SORTING-INPUT" || d.ReferenceType == "SORTING-OUTPUT"))
+                .ToListAsync(ct);
 
-        // Real projection: joins documents with lines and items
-        var records = await query
-            .SelectMany(d => d.Lines.Select(l => new ReceiptsIssuesRecord(
-                d.DocumentDate.ToDateTime(TimeOnly.MinValue),
-                d.DocumentNo,
-                d.DocumentType.ToString(),
-                "ITEM", // Would join with Item table
-                "Item Name",
-                "Warehouse",
-                0m, // Receipt qty (would calculate from line)
-                0m, // Issue qty
-                0m, // Running balance (calculated client-side)
-                "LOT"
-            )))
-            .OrderBy(r => r.MovementDate)
-            .ToListAsync(ct);
+            var result = new List<Factory1ProductionRecord>();
+            
+            var inputs = docs.Where(d => d.ReferenceType == "SORTING-INPUT").ToList();
+            var outputs = docs.Where(d => d.ReferenceType == "SORTING-OUTPUT").ToList();
+            
+            foreach (var input in inputs)
+            {
+                var relatedOutput = outputs.FirstOrDefault(o => o.ReferenceId == input.Id);
+                var inputQty = input.Lines.Sum(l => l.Quantity);
+                var outputQty = relatedOutput?.Lines.Sum(l => l.Quantity) ?? 0;
+                var waste = inputQty - outputQty;
+                
+                result.Add(new Factory1ProductionRecord(
+                    input.DocumentDate,
+                    input.DocumentNo,
+                    "RAW",
+                    inputQty,
+                    "SORTED",
+                    outputQty,
+                    waste,
+                    inputQty > 0 ? Math.Round((waste / inputQty) * 100, 2) : 0
+                ));
+            }
+            
+            return result;
+        }
 
-        return records.AsReadOnly();
-    }
+        // REP-12: Work Unit Report
+        public async Task<IReadOnlyList<WorkUnitRecord>> GetWorkUnitReportAsync(
+            Guid? seasonId, CancellationToken ct = default)
+        {
+            var query = _context.Set<AgriWorkUnit>().AsQueryable();
+            
+            if (seasonId.HasValue)
+                query = query.Where(w => w.SeasonId == seasonId.Value);
 
-    public async Task<IReadOnlyList<WorkUnitRecord>> GetWorkUnitReportAsync(
-        Guid? seasonId, CancellationToken ct = default)
-    {
-        var query = _dbContext.Set<Domain.Agriculture.AgriWorkUnit>().AsQueryable();
-
-        if (seasonId.HasValue)
-            query = query.Where(w => w.SeasonId == seasonId.Value);
-
-        var records = await query
-            .Select(w => new WorkUnitRecord(
+            var workUnits = await query.ToListAsync(ct);
+            
+            // WorkUnitRecord(string, string, string, int, int, decimal, decimal, decimal, decimal, decimal)
+            return workUnits.Select(w => new WorkUnitRecord(
                 w.Code,
-                w.NameAr,
+                w.Code, // استخدام Code بدلاً من Name (غير موجود)
                 "Season",
-                0, // Total stages
-                0, // Completed stages
-                0m, // Labor cost
-                0m, // Material cost
-                0m, // Total cost
-                0m, // Harvest quantity
-                0m  // Cost per unit
-            ))
-            .ToListAsync(ct);
-
-        return records.AsReadOnly();
+                0,
+                0,
+                0m,
+                0m,
+                0m,
+                0m,
+                0m
+            )).ToList();
+        }
     }
 }
-
-
-
-
-
-
-

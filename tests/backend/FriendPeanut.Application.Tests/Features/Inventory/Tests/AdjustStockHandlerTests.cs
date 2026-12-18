@@ -1,4 +1,4 @@
-﻿using FriendPeanut.Domain.Abstractions;
+using FriendPeanut.Domain.Abstractions;
 using FriendPeanut.Application.Common.Transactions;
 using System;
 using System.Threading;
@@ -122,3 +122,5 @@ public class AdjustStockHandlerTests
         _balanceRepoMock.Verify(x => x.AddAsync(It.IsAny<StockBalance>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 }
+
+

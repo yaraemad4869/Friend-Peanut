@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Microsoft.AspNetCore.Authorization;
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
@@ -7,7 +8,7 @@ using FriendPeanut.Application.Services;
 namespace FriendPeanut.Api.Controllers
 {
     [ApiController]
-    [Route("api/v1/agriculture")]
+    [Route("api/v1/agriculture")][Authorize]
     public class AgricultureController : ControllerBase
     {
         private readonly ISeasonService _seasonService;
@@ -84,16 +85,14 @@ namespace FriendPeanut.Api.Controllers
         }
 
         // AGR-10: Harvest Receiving
+        // AGR-10: Harvest Receiving
         [HttpPost("harvest")]
-        public async Task<IActionResult> RecordHarvest(
-            [FromQuery] Guid seasonId,
-            [FromQuery] Guid warehouseId,
-            [FromQuery] decimal quantity,
-            [FromQuery] string lotNumber,
-            CancellationToken ct)
+        public async Task<IActionResult> RecordHarvest([FromBody] HarvestRequest request, CancellationToken ct)
         {
-            var result = await _agriService.RecordHarvestAsync(seasonId, warehouseId, quantity, lotNumber, ct);
+            var result = await _agriService.RecordHarvestAsync(request, ct);
             return CreatedAtAction(nameof(RecordHarvest), new { id = result }, new { id = result });
         }
     }
 }
+
+

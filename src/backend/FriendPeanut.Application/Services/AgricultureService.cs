@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Threading;
 using System.Threading.Tasks;
-using FriendPeanut.Domain.Inventory;
 using FriendPeanut.Domain.Agriculture;
 using FriendPeanut.Domain.Exceptions;
 using FriendPeanut.Domain.Repositories;
@@ -9,78 +8,63 @@ using FriendPeanut.Application.Common.Transactions;
 
 namespace FriendPeanut.Application.Services
 {
+    public record HarvestRequest(Guid SeasonId, Guid WarehouseId, Guid ItemId, decimal Quantity, string LotNumber);
+
     public interface IAgricultureService
     {
-        Task<Guid> RecordHarvestAsync(Guid seasonId, Guid warehouseId, decimal quantity, string lotNumber, CancellationToken ct);
+        Task<Guid> RecordHarvestAsync(HarvestRequest request, CancellationToken ct);
     }
 
     public class AgricultureService : IAgricultureService
     {
-        private readonly IStockRepository _stockRepository;
-        private readonly IAgricultureRepository _agricultureRepository;
-        private readonly IUnitOfWork _unitOfWork;
+        private readonly IStockRepository _stockRepo;
+        private readonly IAgricultureRepository _agriRepo;
+        private readonly IUnitOfWork _uow;
+        private readonly IAtomicPostingKernel _atomicKernel;
 
-        public AgricultureService(
-            IStockRepository stockRepository,
-            IAgricultureRepository agricultureRepository,
-            IUnitOfWork unitOfWork)
+        public AgricultureService(IStockRepository stockRepo, IAgricultureRepository agriRepo, IUnitOfWork uow, IAtomicPostingKernel atomicKernel)
         {
-            _stockRepository = stockRepository;
-            _agricultureRepository = agricultureRepository;
-            _unitOfWork = unitOfWork;
+            _stockRepo = stockRepo;
+            _agriRepo = agriRepo;
+            _uow = uow;
+            _atomicKernel = atomicKernel;
         }
 
-        public async Task<Guid> RecordHarvestAsync(
-            Guid seasonId, 
-            Guid warehouseId, 
-            decimal quantity, 
-            string lotNumber, 
-            CancellationToken ct)
+        public async Task<Guid> RecordHarvestAsync(HarvestRequest request, CancellationToken ct)
         {
-            // AGR-03: Zero-Trust - منع Guid.Empty
-            if (warehouseId == Guid.Empty)
-            {
-                throw new DomainException(
-                    "معرف المخزن غير صالح. ممنوع استخدام Guid.Empty.");
-            }
+            // AGR-10: Zero-Trust - منع Guid.Empty تماماً
+            if (request.WarehouseId == Guid.Empty) throw new DomainException("AGR-10: معرف المخزن مطلوب ولا يمكن أن يكون فارغاً");
+            if (request.ItemId == Guid.Empty) throw new DomainException("AGR-10: معرف الصنف الزراعي مطلوب ولا يمكن أن يكون فارغاً");
+            if (request.Quantity <= 0) throw new DomainException("AGR-10: كمية المحصول يجب أن تكون أكبر من صفر");
 
-            if (quantity <= 0)
-                throw new DomainException("كمية المحصول يجب أن تكون أكبر من صفر");
+            var season = await _agriRepo.GetSeasonByIdAsync(request.SeasonId, ct) ?? throw new NotFoundException("الموسم غير موجود");
+            if (season.IsClosed) throw new DomainException("لا يمكن تسجيل حصاد لموسم مغلق");
 
-            var stage = await _agricultureRepository.GetActiveStageAsync(seasonId, ct);
-            if (stage == null)
-                throw new DomainException("لا توجد مرحلة زراعية نشطة لهذا الموسم");
-
-            await _unitOfWork.BeginTransactionAsync(ct);
-            
+            await _uow.BeginTransactionAsync(ct);
             try
             {
-                var businessDate = DateOnly.FromDateTime(DateTime.UtcNow);
-                var harvestDocId = Guid.NewGuid();
-                var awItemId = Guid.NewGuid(); // AW Item ID placeholder
-                
-                // StockDocument(Guid id, StockDocumentType documentType, Guid referenceId, string referenceType, Guid warehouseId, DateOnly documentDate)
-                var harvestDoc = new StockDocument(
-                    harvestDocId,
-                    StockDocumentType.Receipt,
-                    seasonId,
-                    "AgriculturalHarvest",
-                    warehouseId,
-                    businessDate
+                var harvestDoc = new Domain.Inventory.StockDocument(
+                    Guid.NewGuid(),
+                    Domain.Inventory.StockDocumentType.Receipt,
+                    request.SeasonId,
+                    "AGRI-HARVEST",
+                    request.WarehouseId,
+                    DateOnly.FromDateTime(DateTime.UtcNow)
                 );
                 
-                // StockDocumentLine(Guid stockDocumentId, Guid itemId, decimal quantity)
-                harvestDoc.Lines.Add(new StockDocumentLine(harvestDocId, awItemId, quantity));
+                harvestDoc.Lines.Add(new Domain.Inventory.StockDocumentLine(harvestDoc.Id, request.ItemId, request.Quantity));
+                await _stockRepo.AddAsync(harvestDoc, ct);
+                await _uow.SaveChangesAsync(ct);
 
-                await _stockRepository.AddAsync(harvestDoc, ct);
-                await _unitOfWork.SaveChangesAsync(ct);
-                await _unitOfWork.CommitTransactionAsync(ct);
-
-                return harvestDocId;
+                // AGR-10: استخدام الـ Atomic Kernel لضمان تحديث الـ Ledger
+                await _atomicKernel.PostDocumentAsync(harvestDoc.Id, ct);
+                
+                await _uow.CommitTransactionAsync(ct);
+                return harvestDoc.Id;
             }
             catch
             {
-                await _unitOfWork.RollbackTransactionAsync(ct);
+                await _uow.RollbackTransactionAsync(ct);
                 throw;
             }
         }

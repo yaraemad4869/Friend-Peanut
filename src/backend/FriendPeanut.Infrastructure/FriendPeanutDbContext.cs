@@ -1,4 +1,5 @@
-﻿using FriendPeanut.Application.Interfaces;
+﻿using FriendPeanut.Domain.Reports;
+using FriendPeanut.Application.Interfaces;
 using FriendPeanut.Domain.Support;
 using FriendPeanut.Domain.Common.ValueObjects;
 using System;
@@ -122,9 +123,19 @@ public class FriendPeanutDbContext : DbContext, IApplicationDbContext
         public DbSet<Factory> Factories { get; set; } = null!;
         public DbSet<RunDefinition> RunDefinitions { get; set; } = null!;
         public DbSet<StockDocumentLine> StockDocumentLines { get; set; } = null!;
+        public DbSet<Bayft> Bayfts { get; set; } = null!;
+        public DbSet<Vehicle> Vehicles { get; set; } = null!;
+        public DbSet<Trip> Trips { get; set; } = null!;
+        public DbSet<EquipmentUsage> EquipmentUsages { get; set; } = null!;
+        public DbSet<ItemAlias> ItemAliases { get; set; } = null!;
+        public DbSet<Party> Parties { get; set; } = null!;
+        public DbSet<UnitConversionRule> UnitConversionRules { get; set; } = null!;
+        public DbSet<AttachmentMetadata> AttachmentMetadata { get; set; } = null!;
         public DbSet<StockLedgerEntry> StockLedgerEntries { get; set; } = null!;
         public DbSet<IdempotencyRecord> IdempotencyRecords { get; set; } = null!;
 }
+
+
 
 
 

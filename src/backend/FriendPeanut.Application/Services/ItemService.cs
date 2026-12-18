@@ -21,6 +21,7 @@ namespace FriendPeanut.Application.Services
         Task<ItemDto> GetByIdAsync(Guid id, CancellationToken ct);
         Task<IEnumerable<ItemDto>> SearchAsync(string? query, int page, int pageSize, CancellationToken ct);
         Task DeactivateAsync(Guid id, CancellationToken ct);
+        Task<IEnumerable<ItemDto>> SearchByAliasAsync(string aliasName, CancellationToken ct);
     }
 
     public class ItemService : IItemService
@@ -66,6 +67,13 @@ namespace FriendPeanut.Application.Services
             return items.Select(i => new ItemDto(i.Id, i.Code, i.Name, i.NameAr, "PCS", true, false));
         }
 
+        
+        public async Task<IEnumerable<ItemDto>> SearchByAliasAsync(string aliasName, CancellationToken ct)
+        {
+            var items = await _repo.SearchItemsByAliasAsync(aliasName, ct);
+            return items.Select(i => new ItemDto(i.Id, i.Code, i.Name, i.NameAr, "PCS", i.IsActive, false));
+        }
+
         public async Task DeactivateAsync(Guid id, CancellationToken ct)
         {
             var item = await _repo.GetItemByIdAsync(id, ct) ?? throw new NotFoundException("الصنف غير موجود");
@@ -75,5 +83,6 @@ namespace FriendPeanut.Application.Services
         }
     }
 }
+
 
 

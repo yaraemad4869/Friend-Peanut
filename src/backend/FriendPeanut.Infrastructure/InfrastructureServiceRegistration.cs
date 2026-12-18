@@ -1,4 +1,5 @@
-﻿using FriendPeanut.Application.Interfaces;
+﻿using FriendPeanut.Infrastructure.Services;
+using FriendPeanut.Application.Interfaces;
 using System;
 using FriendPeanut.Application.Common;
 using FriendPeanut.Application.Common.Transactions;
@@ -25,12 +26,20 @@ public static class InfrastructureServiceRegistration
         services.AddScoped<IItemRepository, ItemRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IStockBalanceRepository, StockBalanceRepository>();
-        services.AddScoped<IReportRepository, ReportRepository>();
+        services.AddScoped<FriendPeanut.Domain.Abstractions.IReportRepository, AdvancedReportRepository>();
                 services.AddTransient<FriendPeanut.Infrastructure.Seed.DatabaseSeeder>();
 
         return services;
     }
 }
+
+
+
+
+
+
+
+
 
 
 
