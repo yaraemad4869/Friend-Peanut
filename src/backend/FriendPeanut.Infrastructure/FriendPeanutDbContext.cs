@@ -1,4 +1,5 @@
-﻿using FriendPeanut.Domain.Support;
+﻿using FriendPeanut.Application.Interfaces;
+using FriendPeanut.Domain.Support;
 using FriendPeanut.Domain.Common.ValueObjects;
 using System;
 using System.Linq;
@@ -105,6 +106,7 @@ public class FriendPeanutDbContext : DbContext, IApplicationDbContext
         return await base.SaveChangesAsync(cancellationToken);
     }
 }
+
 
 
 

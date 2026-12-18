@@ -29,4 +29,6 @@ public interface IApplicationDbContext
     DbSet<JournalEntry> JournalEntries { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken);
+    DbSet<StockBalance> StockBalances { get; }
 }
+

@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Microsoft.AspNetCore.Authorization;
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
@@ -19,6 +20,7 @@ namespace FriendPeanut.Api.Controllers;
 
 [ApiController]
 [Route("api/v1/agriculture")]
+[Authorize]
 public class AgricultureController : ControllerBase
 {
     private readonly ReceiveHarvestHandler _receiveHarvestHandler;
@@ -142,3 +144,4 @@ public class AgricultureController : ControllerBase
         return result.IsSuccess ? Ok() : BadRequest(result.Error);
     }
 }
+

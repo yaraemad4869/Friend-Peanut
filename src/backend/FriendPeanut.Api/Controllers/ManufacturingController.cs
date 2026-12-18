@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Microsoft.AspNetCore.Authorization;
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
@@ -13,6 +14,7 @@ namespace FriendPeanut.Api.Controllers;
 
 [ApiController]
 [Route("api/v1/manufacturing/sorting")]
+[Authorize]
 public class ManufacturingController : ControllerBase
 {
     private readonly CreateSortingOrderHandler _createHandler;
@@ -77,3 +79,4 @@ public class ManufacturingController : ControllerBase
         return result.IsSuccess ? Ok() : BadRequest(result.Error);
     }
 }
+

@@ -1,4 +1,6 @@
-﻿using System;
+﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using System;
 using System.Net;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -23,7 +25,7 @@ public class GlobalExceptionHandlerMiddleware
         _logger = logger;
     }
 
-    public async Task InvokeAsync(HttpContext context)
+    public async Task InvokeAsync(HttpContext context, CancellationToken cancellationToken)
     {
         try
         {
@@ -39,7 +41,20 @@ public class GlobalExceptionHandlerMiddleware
             _logger.LogWarning(ex, "Unauthorized access: {Message}", ex.Message);
             await WriteProblemDetailsAsync(context, HttpStatusCode.Unauthorized, "Unauthorized", ex.Message);
         }
-        catch (Exception ex)
+                    catch (DbUpdateConcurrencyException ex)
+            {
+                _logger.LogWarning(ex, "Concurrency conflict detected.");
+                var problemDetails = new Microsoft.AspNetCore.Mvc.ProblemDetails
+                {
+                    Status = StatusCodes.Status409Conflict,
+                    Title = "Concurrency Conflict",
+                    Detail = "The resource was modified by another user. Please refresh and try again.",
+                    Type = "https://tools.ietf.org/html/rfc7231#section-6.5.8"
+                };
+                context.Response.StatusCode = StatusCodes.Status409Conflict;
+                await context.Response.WriteAsJsonAsync(problemDetails, cancellationToken);
+            }
+            catch (Exception ex)
         {
             _logger.LogError(ex, "Unhandled exception: {Message}", ex.Message);
             await WriteProblemDetailsAsync(context, HttpStatusCode.InternalServerError, "Internal Server Error", 
@@ -69,3 +84,5 @@ public class GlobalExceptionHandlerMiddleware
         await context.Response.WriteAsync(json);
     }
 }
+
+

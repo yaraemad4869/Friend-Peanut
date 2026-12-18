@@ -1,13 +1,13 @@
 ﻿using System;
-using MediatR;
 
 namespace FriendPeanut.Application.Features.Inventory.CreateStockDocument
 {
-    public class CreateStockDocumentCommand : IRequest<Guid>
+    public class CreateStockDocumentCommand
     {
-        public string DocumentType { get; set; } = string.Empty;
-        public DateTime DocumentDate { get; set; }
-        public Guid WarehouseId { get; set; }
-        public string IdempotencyKey { get; set; } = string.Empty;
+        public string DocumentType { get; init; } = string.Empty;
+        public Guid WarehouseId { get; init; }
+        public Guid CostCenterId { get; init; }
+        public DateTime DocumentDate { get; init; }
+        public Guid CreatedByUserId { get; init; }
     }
 }

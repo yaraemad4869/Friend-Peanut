@@ -43,7 +43,7 @@ public class InventoryController : ControllerBase
     public async Task<IActionResult> CreateStockDocument([FromBody] CreateStockDocumentCommand command, CancellationToken ct)
     {
         // CreateStockDocumentHandler.Handle returns Guid directly, not Result<Guid>
-        var resultId = await _createHandler.Handle(command, ct);
+        var resultId = await _createHandler.HandleAsync(command, ct);
         return resultId != Guid.Empty ? Ok(resultId) : BadRequest("Failed to create document");
     }
 
@@ -84,3 +84,4 @@ public class InventoryController : ControllerBase
         return result.IsSuccess ? Ok() : BadRequest(result.Error);
     }
 }
+

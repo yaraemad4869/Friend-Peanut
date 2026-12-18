@@ -1,4 +1,5 @@
-﻿using System;
+﻿using FriendPeanut.Application.Interfaces;
+using System;
 using FriendPeanut.Application.Common;
 using FriendPeanut.Application.Common.Transactions;
 using FriendPeanut.Domain.Abstractions;
@@ -30,6 +31,7 @@ public static class InfrastructureServiceRegistration
         return services;
     }
 }
+
 
 
 

@@ -66,28 +66,28 @@ public class ProductionOrder : Document
     /// <summary>
     /// Adds an input to the production order.
     /// </summary>
-    public void AddInput(Guid itemId, decimal quantity)
+    public void AddInput(Guid itemId, Guid warehouseId, Guid? lotId, decimal quantity)
     {
         if (quantity <= 0)
         {
             throw new ArgumentException("Input quantity must be greater than zero.", nameof(quantity));
         }
 
-        var input = new ProductionInput(Id, itemId, quantity);
+        var input = new ProductionInput(Id, itemId, warehouseId, lotId, quantity);
         Inputs.Add(input);
     }
 
     /// <summary>
     /// Adds an output to the production order.
     /// </summary>
-    public void AddOutput(Guid itemId, decimal quantity)
+    public void AddOutput(Guid itemId, Guid warehouseId, Guid? lotId, decimal quantity)
     {
         if (quantity <= 0)
         {
             throw new ArgumentException("Output quantity must be greater than zero.", nameof(quantity));
         }
 
-        var output = new ProductionOutput(Id, itemId, quantity);
+        var output = new ProductionOutput(Id, itemId, warehouseId, lotId, quantity);
         Outputs.Add(output);
     }
 
@@ -128,4 +128,5 @@ public class ProductionOrder : Document
     }
 
 }
+
 

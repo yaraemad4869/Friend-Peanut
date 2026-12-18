@@ -1448,6 +1448,9 @@ namespace FriendPeanut.Infrastructure.Migrations
                     b.Property<Guid>("ItemId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("LotId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("ProductionOrderId")
                         .HasColumnType("uuid");
 
@@ -1456,6 +1459,9 @@ namespace FriendPeanut.Infrastructure.Migrations
 
                     b.Property<long>("Version")
                         .HasColumnType("bigint");
+
+                    b.Property<Guid>("WarehouseId")
+                        .HasColumnType("uuid");
 
                     b.HasKey("Id");
 
@@ -1567,6 +1573,9 @@ namespace FriendPeanut.Infrastructure.Migrations
                     b.Property<Guid>("ItemId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("LotId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("ProductionOrderId")
                         .HasColumnType("uuid");
 
@@ -1575,6 +1584,9 @@ namespace FriendPeanut.Infrastructure.Migrations
 
                     b.Property<long>("Version")
                         .HasColumnType("bigint");
+
+                    b.Property<Guid>("WarehouseId")
+                        .HasColumnType("uuid");
 
                     b.HasKey("Id");
 

@@ -7,17 +7,19 @@ public class ProductionOutput : Entity
 {
     public Guid ProductionOrderId { get; set; }
     public Guid ItemId { get; set; }
+    public Guid WarehouseId { get; set; }
+    public Guid? LotId { get; set; }
     public decimal Quantity { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-    // Public parameterless constructor
     public ProductionOutput() { }
 
-    // Constructor with parameters
-    public ProductionOutput(Guid productionOrderId, Guid itemId, decimal quantity)
+    public ProductionOutput(Guid productionOrderId, Guid itemId, Guid warehouseId, Guid? lotId, decimal quantity)
     {
         ProductionOrderId = productionOrderId;
         ItemId = itemId;
+        WarehouseId = warehouseId;
+        LotId = lotId;
         Quantity = quantity;
         CreatedAt = DateTime.UtcNow;
     }
